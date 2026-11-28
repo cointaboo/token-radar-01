@@ -94,6 +94,46 @@
     return out;
   }
 
+  // ---------- 涨跌榜 ----------
+  function renderMovers() {
+    var with7d = ROWS.filter(function (r) { return r.change_7d !== null && r.change_7d !== undefined; });
+    var up = with7d.slice().sort(function (a, b) { return b.change_7d - a.change_7d; }).slice(0, 3);
+    var down = with7d.slice().sort(function (a, b) { return a.change_7d - b.change_7d; }).slice(0, 3);
+    function chip(r, cls) {
+      return '<button class="mover ' + cls + '" data-slug="' + esc(r.slug) + '">' +
+        '<span class="mv-name">' + esc(r.name) + '</span>' +
+        '<span class="mv-pct">' + pct(r.change_7d) + '</span></button>';
+    }
+    $('movers').innerHTML =
+      '<div class="mv-group"><span class="mv-label">7d gainers</span>' + up.map(function (r) { return chip(r, 'up'); }).join('') + '</div>' +
+      '<div class="mv-group"><span class="mv-label">7d losers</span>' + down.map(function (r) { return chip(r, 'down'); }).join('') + '</div>';
+  }
+
+  // ---------- 导出 ----------
+  function exportCsv() {
+    var rows = filtered();
+    var head = ['rank', 'slug', 'name', 'category', 'chains', 'tvl_usd', 'change_7d', 'implied_value_usd', 'multiple', 'age_days'];
+    var lines = [head.join(',')];
+    rows.forEach(function (r) {
+      var cells = [
+        r.rank, r.slug, r.name, r.category || '', (r.chains || []).join('|'),
+        r.tvl_usd, r.change_7d === null ? '' : r.change_7d.toString(),
+        r.implied_value_usd, (r.model ? r.model.base_multiple : ''), r.age_days === null ? '' : r.age_days
+      ].map(function (c) {
+        var s = String(c);
+        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      });
+      lines.push(cells.join(','));
+    });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'token-radar-board.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
   // ---------- 表格 ----------
   function render() {
     var rows = filtered();
@@ -203,14 +243,32 @@
     if (tr && tr.getAttribute('data-slug')) open(tr.getAttribute('data-slug'));
   });
   $('closeDetail').addEventListener('click', close);
+  $('export').addEventListener('click', exportCsv);
+  $('movers').addEventListener('click', function (e) {
+    var b = e.target.closest('.mover');
+    if (b && b.getAttribute('data-slug')) open(b.getAttribute('data-slug'));
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') close();
     if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); }
+    // 上下键在行间移动，回车打开详情
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      var trs = Array.prototype.slice.call(document.querySelectorAll('#rows tr'));
+      if (!trs.length) return;
+      e.preventDefault();
+      var at = -1;
+      for (var i = 0; i < trs.length; i++) if (trs[i].getAttribute('data-slug') === state.sel) at = i;
+      var next = e.key === 'ArrowDown' ? Math.min(trs.length - 1, at + 1) : Math.max(0, at <= 0 ? 0 : at - 1);
+      var slug = trs[next].getAttribute('data-slug');
+      if (slug) open(slug);
+      trs[next].scrollIntoView({ block: 'nearest' });
+    }
   });
 
   // ---------- 启动 ----------
   options();
   renderStats();
+  renderMovers();
   render();
   document.body.setAttribute('data-ready', '1');
 
