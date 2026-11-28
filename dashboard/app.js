@@ -1,7 +1,8 @@
 /* Token Radar dashboard — vanilla JS, offline, reads window.RADAR written by main.ts */
 (function () {
   'use strict';
-  var R = window.RADAR || { rows: [] };
+  var RADAR = window.RADAR || { rows: [] };
+  var R = RADAR;
   var ROWS = (R.rows || []).slice();
 
   var $ = function (id) { return document.getElementById(id); };
@@ -212,6 +213,16 @@
   renderStats();
   render();
   document.body.setAttribute('data-ready', '1');
+
+  // ---------- 页脚注释 ----------
+  // 记录 window.RADAR 里的模型版本与排名行数，追加到 <title> 后缀
+  var FOOTER_MODEL = (RADAR.model_version || 'radar-1');
+  var FOOTER_RANKED = ROWS.length;
+  document.title = document.title.replace(/\s+·\s+model\s+\S+(\s+·\s+\d+\s+rows)?$/, '') +
+    ' · model ' + FOOTER_MODEL + ' · ' + FOOTER_RANKED + ' rows';
+  var prov = $('provenance');
+  if (prov) prov.textContent += ' · ' + FOOTER_RANKED + ' ranked rows';
+
   // 供截图脚本直接定位到某一行
   window.__radar = {
     open: open,
