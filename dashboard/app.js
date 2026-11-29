@@ -105,7 +105,9 @@
         '<span class="mv-pct">' + pct(r.change_7d) + '</span></button>';
     }
     $('movers').innerHTML =
-      '<div class="mv-group"><span class="mv-label">7d gainers</span>' + up.map(function (r) { return chip(r, 'up'); }).join('') + '</div>' +
+      '<div class="mv-group"><span class="mv-label" title="' + with7d.length + ' of ' + ROWS.length +
+        ' rows carry a 7d change">7d gainers · ' + with7d.length + '/' + ROWS.length + '</span>' +
+        up.map(function (r) { return chip(r, 'up'); }).join('') + '</div>' +
       '<div class="mv-group"><span class="mv-label">7d losers</span>' + down.map(function (r) { return chip(r, 'down'); }).join('') + '</div>';
   }
 
